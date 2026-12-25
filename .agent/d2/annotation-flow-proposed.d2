@@ -1,0 +1,49 @@
+# 方案：D2 批注 → 交给 Agent 的交互流程（已实现）
+
+vars: {
+  d2-config: {layout-engine: tala}
+  d2-legend: 图例 {
+    重点: 主操作 / 关键反馈 {
+      style: {stroke: "#bf4520"; stroke-width: 2}
+    }
+  }
+}
+
+classes: {
+  focal: {
+    style: {stroke: "#bf4520"; stroke-width: 2}
+  }
+}
+
+direction: right
+
+user: 用户 {
+  act: "写批注\n双击元素 → 保存"
+  view: "想查看批注内容\n点工具栏「批注 (n)」"
+  send: "检查草稿\n按 Enter 发送"
+}
+
+viewer: D2 预览器 {
+  float: "悬浮按钮「填入对话框」\n有批注即出现，无需展开面板" {
+    class: focal
+  }
+  build: "生成写入块\n再次点击则替换上次写入块\n批注标为「已写入」仍保留"
+  focus: "滚动并聚焦输入框\n光标停在插入块末尾" {
+    class: focal
+  }
+  clear: "消息发送成功后清空已写入批注\n手动删除批注同样移除"
+  list: "批注面板\n查看 / 编辑 / 删除、复制汇总"
+}
+
+composer: 对话输入框 {
+  draft: "草稿中出现批注块\n可直接编辑"
+}
+
+user.act -> viewer.float: 保存后出现
+viewer.float -> viewer.build: 点击
+viewer.build -> viewer.focus: 写入完成
+viewer.focus -> composer.draft: 定位并聚焦
+composer.draft -> user.send: 检查
+user.send -> viewer.clear: 发送成功
+viewer.clear -> viewer.float: 清空后隐藏
+user.view -> viewer.list: 随时查看

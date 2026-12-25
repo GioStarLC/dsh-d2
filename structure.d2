@@ -1,0 +1,45 @@
+direction: down
+
+dsh-d2: "dsh-d2：在右侧边栏预览 .d2 的 DSH 插件" {
+  direction: down
+
+  assembly: "装配" {
+    direction: right
+    pkg: "package.json"
+    patch: "cordis.patch.yml"
+    pkg -> patch: "bundle.patch"
+  }
+
+  client: "Client 端（client.js）" {
+    direction: down
+    preview: "documentPreviews.register\n扩展名 .d2"
+    slot: "slot: sidebar.right.tab.document\nkey: dsh-d2/document"
+    body: "D2Body / D2Canvas\n预览 · 光标锚定滚轮缩放 · 惯性平移 · 保存\n源码编辑 · 双击元素原位批注 → 复制/写入输入框"
+    preview -> slot: "元数据"
+    slot -> body: "视图"
+    chat: "slot: conversation.chat.markdown.fence\nkey: d2 → D2FenceLayer\n流式期间保留代码块，完成后显示占位卡片（不渲染图形）"
+    rightbar: "sidebarRightTabs.register\nkind: dsh-d2-diagram\n正文 slot: sidebar.right.pane.tab\nopenContent 全尺寸查看 · 批注共享"
+    rightbar -> body: "复用（origin: chat，只读）"
+    chat -> rightbar: "占位卡片「在右侧查看」按钮"
+  }
+
+  host: "Host 端（index.js）" {
+    direction: down
+    route: "POST /dsh-d2/render\nPOST /dsh-d2/save\nauth: required"
+    rpc: "D2.renderSVG()\n浅色 theme 0 / 深色 200"
+    save: "fs.lstat / fs.writeText\n校验 .d2 · 拒符号链接"
+    route -> rpc: "调用"
+  }
+
+  runtime: "lib/d2 运行时（@d2lang/d2 0.5.0）" {
+    direction: right
+    esm: "node-esm/index.js"
+    worker: "node-esm/worker.js"
+    wasm: "wasm/d2.wasm"
+    esm -> worker: "Worker"
+    worker -> wasm: "加载"
+  }
+
+  client.body -> host.route: "fetch SVG"
+  host.rpc -> runtime.esm: "import { D2 }"
+}

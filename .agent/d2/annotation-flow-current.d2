@@ -1,0 +1,46 @@
+# 现状：D2 批注 → 写入输入框 的交互流程
+# 依据：dsh-d2 client.js 的 notesPanel / sendAnnotations / appendToComposer
+
+vars: {
+  d2-config: {layout-engine: tala}
+  d2-legend: 图例 {
+    断点: 交互断点 {
+      style: {stroke: "#bf4520"; stroke-width: 2; stroke-dash: 3}
+    }
+  }
+}
+
+classes: {
+  focal: {
+    style: {stroke: "#bf4520"; stroke-width: 2; stroke-dash: 3}
+  }
+}
+
+direction: right
+
+user: 用户 {
+  act: "写批注\n双击元素 → 保存"
+  entry: "展开「批注 (n)」\n点页脚「写入输入框」" {
+    class: focal
+  }
+  send: "找到输入框\n手动发送"
+}
+
+viewer: D2 预览器 {
+  card: "图上批注卡片\n+ 工具栏计数"
+  build: "生成多行 prompt\n插入光标处，不聚焦" {
+    class: focal
+  }
+  clear: "随后立即清空批注\n提示只在面板页脚"
+}
+
+composer: 对话输入框 {
+  draft: "草稿光标处追加一段\n看不到变化"
+}
+
+user.act -> viewer.card: 保存
+viewer.card -> user.entry: 准备交给 Agent
+user.entry -> viewer.build: 点击
+viewer.build -> composer.draft: 追加文本
+viewer.build -> viewer.clear: 写入成功
+composer.draft -> user.send: 自行检查

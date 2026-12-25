@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "D2 diagram preview",
+    "description": "Previews .d2 D2 diagram files in the right Sidebar. Open a .d2 file from the file tree or a link and the diagram renders to SVG locally on the Host with the bundled D2 WebAssembly engine; no diagram data leaves your machine. Use the viewer menu to switch to plain text. D2 imports are not resolved, and sources larger than 500,000 characters are not rendered; switch to plain text to read them."
+  }
+}
