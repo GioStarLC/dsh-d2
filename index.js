@@ -246,33 +246,45 @@ function apply(ctx) {
           return;
         }
         const scope = await ctx.workspaceFiles.scopeOf(sessionId);
-        if (!scope || !scope.workspaceRoot) {
+        const roots = scope && Array.isArray(scope.roots)
+          ? scope.roots.filter((binding) => binding && binding.host && binding.host.kind === 'local' && typeof binding.rootDir === 'string')
+          : [];
+        if (roots.length === 0) {
           sendJson(res, 400, { error: 'unknown session workspace' });
           return;
         }
-        const cwd = scope.workspaceRoot;
-
-        const entry = await ctx.fs.lstat(path, { cwd });
-        if (!entry) {
-          sendJson(res, 404, { error: 'file no longer exists' });
+        let target;
+        let found = false;
+        for (const binding of roots) {
+          const cwd = binding.rootDir;
+          const entry = await ctx.fs.lstat(path, { cwd }).catch(() => undefined);
+          if (!entry) continue;
+          found = true;
+          if (entry.type === 'symlink') {
+            sendJson(res, 400, { error: 'refusing to write through a symbolic link' });
+            return;
+          }
+          if (entry.type !== 'file') {
+            sendJson(res, 400, { error: 'path is not a regular file' });
+            return;
+          }
+          const candidate = await ctx.fs.resolve(path, { cwd });
+          const root = await ctx.fs.resolve(cwd);
+          if (typeof ctx.fs.contains === 'function' && !ctx.fs.contains(root, candidate)) continue;
+          target = candidate;
+          break;
+        }
+        if (!target) {
+          if (found) sendJson(res, 403, { error: 'path is outside the session workspace' });
+          else sendJson(res, 404, { error: 'file no longer exists' });
           return;
         }
-        if (entry.type === 'symlink') {
-          sendJson(res, 400, { error: 'refusing to write through a symbolic link' });
-          return;
-        }
-        if (entry.type !== 'file') {
-          sendJson(res, 400, { error: 'path is not a regular file' });
-          return;
-        }
-
-        const target = await ctx.fs.resolve(path, { cwd });
-        const root = await ctx.fs.resolve(cwd);
-        if (typeof ctx.fs.contains === 'function' && !ctx.fs.contains(root, target)) {
-          sendJson(res, 403, { error: 'path is outside the session workspace' });
-          return;
-        }
-        await ctx.fs.writeText(target, content);
+        const sessions = ctx.get('sessions');
+        const live = sessions && typeof sessions.get === 'function' ? sessions.get(sessionId) : undefined;
+        const sandboxPolicy = ctx.fs.sandboxMode === undefined
+          ? undefined
+          : ctx.get('sandboxPolicy')?.resolve(live ? { session: live } : {});
+        await ctx.fs.writeText(target, content, undefined, undefined, sandboxPolicy);
         sendJson(res, 200, { ok: true });
       } catch (error) {
         sendJson(res, 400, { error: formatError(error) });

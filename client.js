@@ -20,14 +20,16 @@ window.__ModuleLoader__.load({
     const MIN_ZOOM = 0.05;
     const MAX_ZOOM = 4;
     const ZOOM_STEP = 1.25;
+    const KEY_PAN_STEP = 80;
     const LEGEND_MIN_SCALE = 0.5;
     const LEGEND_MAX_SCALE = 2;
     const LEGEND_ZOOM_STEP = 1.2;
     const LEGEND_MIN_OPACITY = 0.1;
     const LEGEND_OPACITY_STEP = 0.1;
     const LEGEND_PREFS_KEY = 'dsh-d2:legend-prefs';
+    const VIEW_PREFS_PREFIX = 'dsh-d2:view:';
     const VIEW_EDGE = 12;
-    const MIN_READABLE_SCALE = 11 / 16;
+    const DETAIL_SCALE = 19 / 16;
     const RIGHTBAR_KIND = 'dsh-d2-diagram';
     const RIGHTBAR_ID = 'dsh-d2/rightbar-diagram';
     const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -47,6 +49,18 @@ window.__ModuleLoader__.load({
         imageAlt: 'Rendered D2 diagram',
         imageAltNamed: 'Rendered D2 diagram: {name}',
         zoomControls: 'Diagram zoom',
+        direction: 'Diagram direction',
+        directionDown: 'Top to bottom',
+        directionUp: 'Bottom to top',
+        directionLeft: 'Right to left',
+        directionRight: 'Left to right',
+        fitWidth: 'Fit width',
+        detail: 'Detail',
+        detailHint: 'Zoom in to a readable size; click again to fit width (double-click blank area)',
+        exportSvg: 'Export SVG',
+        exportPng: 'Export PNG',
+        exportFailed: 'Export failed',
+        externalChanged: 'File changed on disk; local edits are kept.',
         zoomIn: 'Zoom in',
         zoomOut: 'Zoom out',
         fitAll: 'Fit diagram',
@@ -124,6 +138,18 @@ window.__ModuleLoader__.load({
         imageAlt: '渲染后的 D2 图',
         imageAltNamed: '渲染后的 D2 图：{name}',
         zoomControls: '图形缩放',
+        direction: '图形方向',
+        directionDown: '从上到下',
+        directionUp: '从下到上',
+        directionLeft: '从右到左',
+        directionRight: '从左到右',
+        fitWidth: '适应宽度',
+        detail: '细节',
+        detailHint: '放大到可读大小（正文约 19px）；再点一次返回适应宽度，也可双击空白处切换',
+        exportSvg: '导出 SVG',
+        exportPng: '导出 PNG',
+        exportFailed: '导出失败',
+        externalChanged: '文件已在外部修改，当前保留本地编辑',
         zoomIn: '放大',
         zoomOut: '缩小',
         fitAll: '适应整图',
@@ -213,10 +239,14 @@ window.__ModuleLoader__.load({
       '.dsh-d2-dirty{color:var(--dsw-alias-state-warn-primary,#c80);font-weight:600}',
       '.dsh-d2-save-notice{color:var(--dsw-alias-label-secondary,#888)}',
       '.dsh-d2-save-error{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-state-error-primary,#d33);font-weight:600}',
-      '.dsh-d2-tools{display:flex;align-items:center;gap:4px}',
+      '.dsh-d2-tools{display:flex;align-items:center;flex-wrap:wrap;gap:4px}',
       '.dsh-d2-tool{padding:3px 8px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.35));border-radius:6px;background:transparent;color:inherit;font:inherit;line-height:1.5;cursor:pointer}',
       '.dsh-d2-tool.is-active{background:var(--dsw-alias-bg-layer-2,rgba(127,127,127,.18));font-weight:600}',
       '.dsh-d2-tool:disabled{opacity:.45;cursor:default}',
+      '.dsh-d2-direction{display:inline-flex;align-items:center;gap:4px;color:var(--dsw-alias-label-secondary,#888)}',
+      '.dsh-d2-direction-select{height:24px;padding:0 6px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.35));border-radius:6px;background:var(--dsw-alias-bg-base,transparent);color:var(--dsw-alias-label-primary,#222);font:inherit;line-height:1.5;cursor:pointer}',
+      '.dsh-d2-direction-select:focus-visible{outline:2px solid var(--dsw-alias-label-primary,#222);outline-offset:1px}',
+      '.dsh-d2-direction-select:disabled{opacity:.5;cursor:default}',
       '.dsh-d2-tool:focus-visible{outline:2px solid var(--dsw-alias-label-primary,#222);outline-offset:1px}',
       '.dsh-d2-notes{flex:none;max-height:190px;overflow:auto;padding:8px 10px;border-bottom:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.25));font-size:12px;color:var(--dsw-alias-label-primary,#222)}',
       '.dsh-d2-notes-empty{color:var(--dsw-alias-label-secondary,#888);line-height:1.6}',
@@ -243,6 +273,12 @@ window.__ModuleLoader__.load({
       '.dsh-d2-fill-notice{max-width:260px;padding:3px 9px;border:1px solid var(--d2-accent-line);border-radius:999px;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1a1a1a);font:12px/1.5 var(--dsw-font,sans-serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 2px rgba(15,23,42,.06),0 8px 20px -12px rgba(15,23,42,.3)}',
       '.dsh-d2-scrollport{position:relative;box-sizing:border-box;height:100%;overflow:hidden;padding:0;overscroll-behavior:contain;cursor:grab;touch-action:none}',
       '.dsh-d2-scrollport.is-panning{cursor:grabbing}',
+      '.dsh-d2-vscroll{position:absolute;top:0;right:2px;bottom:0;width:10px;z-index:4;display:none;pointer-events:auto}',
+      '.dsh-d2-vscroll-thumb{position:absolute;left:2px;right:2px;top:0;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-label-primary,#222) 28%,transparent);cursor:pointer;transition:background .15s ease}',
+      '.dsh-d2-vscroll-thumb:hover,.dsh-d2-vscroll-thumb.is-dragging{background:color-mix(in srgb,var(--dsw-alias-label-primary,#222) 48%,transparent)}',
+      '.dsh-d2-hscroll{position:absolute;left:2px;right:14px;bottom:2px;height:10px;z-index:4;display:none;pointer-events:auto}',
+      '.dsh-d2-hscroll-thumb{position:absolute;left:0;top:2px;height:6px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-label-primary,#222) 28%,transparent);cursor:pointer;transition:background .15s ease}',
+      '.dsh-d2-hscroll-thumb:hover,.dsh-d2-hscroll-thumb.is-dragging{background:color-mix(in srgb,var(--dsw-alias-label-primary,#222) 48%,transparent)}',
       '.dsh-d2-source{display:flex;flex-direction:column;flex:1;min-height:0}',
       '.dsh-d2-editor{display:flex;flex:1;min-height:0;overflow:hidden;padding:8px 0 12px}',
       '.dsh-d2-gutter{margin:0;padding:0 8px 0 12px;overflow:hidden;white-space:pre;text-align:right;font-family:var(--ds-font-family-code,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary,#888);user-select:none}',
@@ -347,113 +383,35 @@ window.__ModuleLoader__.load({
       };
     }
 
-    function readableCamera(vw, vh, natural, focus) {
-      const all = fitAllCamera(vw, vh, natural);
-      if (all.scale >= MIN_READABLE_SCALE) return clampCamera(all, vw, vh, natural);
-      const scale = clamp(MIN_READABLE_SCALE, MIN_ZOOM, MAX_ZOOM);
-      if (focus) {
-        return clampCamera({
-          scale,
-          x: vw / 2 - focus.x * natural.w * scale,
-          y: vh / 2 - focus.y * natural.h * scale,
-        }, vw, vh, natural);
-      }
+    function fitWidthCamera(vw, vh, natural) {
+      const scale = clamp((vw - VIEW_EDGE * 2) / natural.w, MIN_ZOOM, MAX_ZOOM);
       const sw = natural.w * scale;
-      const sh = natural.h * scale;
       return clampCamera({
         scale,
-        x: sw <= vw ? (vw - sw) / 2 : VIEW_EDGE,
+        x: sw <= vw - VIEW_EDGE * 2 ? (vw - sw) / 2 : VIEW_EDGE,
         y: VIEW_EDGE,
       }, vw, vh, natural);
     }
 
-    function pickFocusPoint(items, winW, winH) {
-      if (!items || items.length === 0) return null;
-      const ww = Math.min(1, winW);
-      const wh = Math.min(1, winH);
-      if (ww >= 1 && wh >= 1) return null;
-      const cols = 20;
-      const rows = 20;
-      const maxX = Math.max(0, 1 - ww);
-      const maxY = Math.max(0, 1 - wh);
-      const candidates = [];
-      let best = 0;
-      for (let r = 0; r <= rows; r++) {
-        const y0 = maxY * (r / rows);
-        for (let c = 0; c <= cols; c++) {
-          const x0 = maxX * (c / cols);
-          let score = 0;
-          let weightedX = 0;
-          let weightedY = 0;
-          for (let index = 0; index < items.length; index++) {
-            const item = items[index];
-            const ox = Math.min(x0 + ww, item.x + item.w) - Math.max(x0, item.x);
-            if (ox <= 0) continue;
-            const oy = Math.min(y0 + wh, item.y + item.h) - Math.max(y0, item.y);
-            if (oy <= 0) continue;
-            const part = item.weight * (ox * oy) / (item.w * item.h);
-            score += part;
-            weightedX += part * (Math.max(x0, item.x) + Math.min(x0 + ww, item.x + item.w)) / 2;
-            weightedY += part * (Math.max(y0, item.y) + Math.min(y0 + wh, item.y + item.h)) / 2;
-          }
-          const centerX = x0 + ww / 2;
-          const centerY = y0 + wh / 2;
-          const offset = score > 0
-            ? Math.abs(centerX - weightedX / score) / ww + Math.abs(centerY - weightedY / score) / wh
-            : Infinity;
-          candidates.push({ x0, y0, score, offset });
-          if (score > best) best = score;
-        }
-      }
-      if (best <= 0) return null;
-      // Near-ties prefer the window best centered on its dense cluster, then the topmost one.
-      const cutoff = best * 0.92;
-      let chosen = null;
-      for (const candidate of candidates) {
-        if (candidate.score < cutoff) continue;
-        if (!chosen
-          || candidate.offset < chosen.offset - 0.02
-          || (Math.abs(candidate.offset - chosen.offset) <= 0.02
-            && (candidate.y0 < chosen.y0 - 1e-9
-              || (Math.abs(candidate.y0 - chosen.y0) <= 1e-9 && candidate.x0 < chosen.x0)))) {
-          chosen = candidate;
-        }
-      }
-      return { x: chosen.x0 + ww / 2, y: chosen.y0 + wh / 2 };
+    const DIRECTIONS = ['down', 'up', 'right', 'left'];
+
+    function explicitDirection(source) {
+      const match = /^direction\s*:\s*(right|left|down|up)\b/m.exec(String(source || ''));
+      return match ? match[1] : null;
     }
 
-    function focusFromStage(stage, natural, winW, winH) {
-      if (!stage || !natural || !natural.w || !natural.h) return null;
-      const hit = stage.querySelector('.dsh-d2-hit svg');
-      if (!hit) return null;
-      const base = stage.getBoundingClientRect();
-      if (!base.width || !base.height) return null;
-      const items = [];
-      const collect = (node, weightOf) => {
-        if (node.closest && node.closest('defs, mask, marker')) return;
-        const text = weightOf(node);
-        if (!text) return;
-        const box = node.getBoundingClientRect();
-        if (!box.width || !box.height) return;
-        const x = clamp((box.left - base.left) / base.width, 0, 1);
-        const y = clamp((box.top - base.top) / base.height, 0, 1);
-        const w = clamp(box.width / base.width, 0, 1 - x);
-        const h = clamp(box.height / base.height, 0, 1 - y);
-        if (w <= 0 || h <= 0) return;
-        items.push({ x, y, w, h, weight: text });
-      };
-      hit.querySelectorAll('text').forEach((node) => {
-        collect(node, (element) => {
-          const value = (element.textContent || '').trim();
-          return value ? Math.min(80, Math.max(1, value.length)) : 0;
-        });
-      });
-      if (items.length === 0) {
-        hit.querySelectorAll('g.shape').forEach((node) => {
-          collect(node, () => 1);
-        });
+    function withDirection(source, direction) {
+      const text = String(source || '');
+      const eol = text.includes('\r\n') ? '\r\n' : '\n';
+      const lines = text.split(/\r?\n/);
+      const index = lines.findIndex((line) => /^direction\s*:/.test(line));
+      if (index >= 0) {
+        const rest = /^direction\s*:\s*(?:right|left|down|up)\b(.*)$/.exec(lines[index]);
+        lines[index] = 'direction: ' + direction + (rest ? rest[1] : '');
+      } else {
+        lines.unshift('direction: ' + direction);
       }
-      return pickFocusPoint(items, winW / natural.w, winH / natural.h);
+      return lines.join(eol);
     }
 
     function clampCamera(cam, vw, vh, natural) {
@@ -698,6 +656,7 @@ window.__ModuleLoader__.load({
         legendSvg.setAttribute('viewBox', x + ' ' + y + ' ' + w + ' ' + h);
         legendSvg.setAttribute('width', String(w));
         legendSvg.setAttribute('height', String(h));
+        cropMainSvg(root, await measureMainContentBox(root));
         const main = new XMLSerializer().serializeToString(root);
         const legendSvgText = new XMLSerializer().serializeToString(legendSvg);
         return {
@@ -719,6 +678,7 @@ window.__ModuleLoader__.load({
       legendSvg.setAttribute('viewBox', x + ' ' + y + ' ' + w + ' ' + h);
       legendSvg.setAttribute('width', String(w));
       legendSvg.setAttribute('height', String(h));
+      cropMainSvg(root, await measureMainContentBox(root));
       const main = new XMLSerializer().serializeToString(root);
       const legendSvgText = new XMLSerializer().serializeToString(legendSvg);
       return {
@@ -726,6 +686,66 @@ window.__ModuleLoader__.load({
         hit: main,
         legend: { svg: legendSvgText, w, h, title },
       };
+    }
+
+    async function measureMainContentBox(root) {
+      if (typeof document === 'undefined' || !document.body) return null;
+      const innerSvg = root.querySelector('svg.d2-svg') || root.querySelector('svg');
+      if (!innerSvg) return null;
+      const probe = document.createElement('div');
+      probe.setAttribute('aria-hidden', 'true');
+      probe.style.cssText = 'position:fixed;left:-100000px;top:0;visibility:hidden;pointer-events:none';
+      document.body.appendChild(probe);
+      try {
+        probe.appendChild(root);
+        probe.getBoundingClientRect();
+        if (document.fonts && document.fonts.ready) {
+          await Promise.race([
+            document.fonts.ready.catch(() => {}),
+            new Promise((resolve) => setTimeout(resolve, 400)),
+          ]);
+        }
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        for (const child of Array.from(innerSvg.children)) {
+          const tag = child.nodeName.toLowerCase();
+          if (tag !== 'g' && tag !== 'text') continue;
+          const box = groupBoxInUserSpace(child);
+          if (!box) continue;
+          if (box.x < minX) minX = box.x;
+          if (box.y < minY) minY = box.y;
+          if (box.x + box.width > maxX) maxX = box.x + box.width;
+          if (box.y + box.height > maxY) maxY = box.y + box.height;
+        }
+        if (!Number.isFinite(minX) || !Number.isFinite(minY) || maxX <= minX || maxY <= minY) return null;
+        return { minX, minY, maxX, maxY };
+      } finally {
+        probe.remove();
+      }
+    }
+
+    function cropMainSvg(root, box) {
+      if (!box) return;
+      const innerSvg = root.querySelector('svg.d2-svg') || root.querySelector('svg');
+      if (!innerSvg) return;
+      const pad = 8;
+      const x = Math.floor(box.minX - pad);
+      const y = Math.floor(box.minY - pad);
+      const w = Math.max(1, Math.ceil(box.maxX + pad) - x);
+      const h = Math.max(1, Math.ceil(box.maxY + pad) - y);
+      innerSvg.setAttribute('viewBox', x + ' ' + y + ' ' + w + ' ' + h);
+      innerSvg.setAttribute('width', String(w));
+      innerSvg.setAttribute('height', String(h));
+      root.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      const background = Array.from(innerSvg.children).find((child) => child.nodeName.toLowerCase() === 'rect');
+      if (background) {
+        background.setAttribute('x', String(x));
+        background.setAttribute('y', String(y));
+        background.setAttribute('width', String(w));
+        background.setAttribute('height', String(h));
+      }
     }
 
     function d2TargetInfoOf(group) {
@@ -1024,6 +1044,50 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function viewPrefsKeyOf(resourceAddress) {
+      return VIEW_PREFS_PREFIX + String(resourceAddress || '');
+    }
+
+    function loadViewPrefs(resourceAddress) {
+      if (!resourceAddress) return null;
+      try {
+        const raw = window.localStorage.getItem(viewPrefsKeyOf(resourceAddress));
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || typeof data !== 'object') return null;
+        const rawMode = data.mode === 'readable' ? 'width' : data.mode;
+        const mode = ['fit', 'width', 'detail', 'manual'].indexOf(rawMode) >= 0 ? rawMode : null;
+        if (!mode) return null;
+        const scale = Number(data.scale);
+        const worldX = Number(data.worldX);
+        const worldY = Number(data.worldY);
+        return {
+          mode,
+          scale: Number.isFinite(scale) && scale > 0 ? clamp(scale, MIN_ZOOM, MAX_ZOOM) : null,
+          worldX: Number.isFinite(worldX) ? worldX : 0,
+          worldY: Number.isFinite(worldY) ? worldY : 0,
+        };
+      } catch {
+        return null;
+      }
+    }
+
+    function storeViewPrefs(resourceAddress, prefs) {
+      if (!resourceAddress) return;
+      try {
+        window.localStorage.setItem(viewPrefsKeyOf(resourceAddress), JSON.stringify(prefs));
+      } catch {
+        // Storage may be unavailable (private mode or quota); prefs stay in memory.
+      }
+    }
+
+    function initialViewState(resourceAddress) {
+      const prefs = loadViewPrefs(resourceAddress);
+      if (prefs && prefs.mode === 'manual' && prefs.scale) return { mode: 'manual', scale: prefs.scale };
+      if (prefs && prefs.mode !== 'manual') return { mode: prefs.mode, scale: prefs.scale || 1 };
+      return { mode: 'width', scale: 1 };
+    }
+
     const annotationCache = new Map();
     const annotationListeners = new Map();
 
@@ -1186,6 +1250,15 @@ window.__ModuleLoader__.load({
       const gutterRef = React.useRef(null);
       const zoomValueRef = React.useRef(null);
       const searchInputRef = React.useRef(null);
+      const svgRef = React.useRef('');
+      const scrollbarRef = React.useRef(null);
+      const scrollbarThumbRef = React.useRef(null);
+      const hscrollRef = React.useRef(null);
+      const hscrollThumbRef = React.useRef(null);
+      const viewModeRef = React.useRef('width');
+      const prefsRef = React.useRef(loadViewPrefs(chatOrigin ? '' : resourceAddress));
+      const restoredRef = React.useRef(false);
+      const persistTimerRef = React.useRef(0);
       const cameraRef = React.useRef({ scale: 1, x: 0, y: 0 });
       const cameraTargetRef = React.useRef(null);
       const zoomRafRef = React.useRef(0);
@@ -1203,6 +1276,8 @@ window.__ModuleLoader__.load({
       const [saving, setSaving] = React.useState(false);
       const [saveError, setSaveError] = React.useState(null);
       const [saveNotice, setSaveNotice] = React.useState(null);
+      const [externalChanged, setExternalChanged] = React.useState(false);
+      const [exportNotice, setExportNotice] = React.useState(null);
       const [state, setState] = React.useState({ status: 'rendering', url: null, error: null });
       const [natural, setNatural] = React.useState(null);
       const [hitMarkup, setHitMarkup] = React.useState(null);
@@ -1219,7 +1294,7 @@ window.__ModuleLoader__.load({
           return next;
         });
       }, []);
-      const [view, setView] = React.useState({ mode: 'readable', scale: 1 });
+      const [view, setView] = React.useState(() => initialViewState(chatOrigin ? '' : resourceAddress));
       const [viewport, setViewport] = React.useState({ w: 0, h: 0 });
       const annotationKey = annotationsKeyOf(resourceAddress);
       const [annotations, setAnnotations] = React.useState(() => loadSharedAnnotations(annotationKey));
@@ -1243,6 +1318,7 @@ window.__ModuleLoader__.load({
       draftRef.current = draft;
       savedRef.current = savedText;
       naturalRef.current = natural;
+      viewModeRef.current = view.mode;
 
       const replaceUrl = React.useCallback((nextUrl) => {
         if (urlRef.current === nextUrl) return;
@@ -1276,6 +1352,7 @@ window.__ModuleLoader__.load({
         if (zoomRafRef.current) window.cancelAnimationFrame(zoomRafRef.current);
         if (inertiaRef.current) window.cancelAnimationFrame(inertiaRef.current);
         if (panRef.current && panRef.current.raf) window.cancelAnimationFrame(panRef.current.raf);
+        if (persistTimerRef.current) clearTimeout(persistTimerRef.current);
       }, []);
 
       const setScrollport = React.useCallback((element) => {
@@ -1303,24 +1380,47 @@ window.__ModuleLoader__.load({
       }, [mode]);
 
       React.useEffect(() => {
-        if (text === savedRef.current) return;
-        if (draftRef.current !== savedRef.current) return;
+        if (text === savedRef.current) {
+          setExternalChanged(false);
+          return;
+        }
+        if (draftRef.current !== savedRef.current) {
+          setExternalChanged(true);
+          return;
+        }
         draftRef.current = text;
         savedRef.current = text;
         setDraft(text);
         setSavedText(text);
+        setExternalChanged(false);
       }, [text]);
+
+      React.useEffect(() => {
+        if (!externalChanged) return;
+        if (draftRef.current !== savedRef.current) return;
+        if (text === savedRef.current) {
+          setExternalChanged(false);
+          return;
+        }
+        draftRef.current = text;
+        savedRef.current = text;
+        setDraft(text);
+        setSavedText(text);
+        setExternalChanged(false);
+      }, [draft, savedText, externalChanged, text]);
 
       React.useEffect(() => {
         if (!draft.trim()) {
           replaceUrl(null);
           applyLegend(null);
+          svgRef.current = '';
           setState({ status: 'empty', url: null, error: null });
           return undefined;
         }
         if (draft.length > MAX_RENDER_CHARS) {
           replaceUrl(null);
           applyLegend(null);
+          svgRef.current = '';
           setState({ status: 'too-large', url: null, error: null });
           return undefined;
         }
@@ -1336,7 +1436,7 @@ window.__ModuleLoader__.load({
               method: 'POST',
               headers: { 'content-type': 'application/json' },
               credentials: 'same-origin',
-              body: JSON.stringify({ source: draft, theme: colorScheme }),
+              body: JSON.stringify({ source: withDirection(draft, 'down'), theme: colorScheme }),
               signal: controller.signal,
             });
             const payload = await response.json().catch(() => null);
@@ -1354,6 +1454,7 @@ window.__ModuleLoader__.load({
             if (controller.signal.aborted) return;
             const mainSvg = prepared && typeof prepared.main === 'string' ? prepared.main : payload.svg;
             const hitSvg = prepared && typeof prepared.hit === 'string' ? prepared.hit : sanitizeSvg(payload.svg);
+            svgRef.current = mainSvg;
             const url = URL.createObjectURL(new Blob([mainSvg], { type: 'image/svg+xml' }));
             if (controller.signal.aborted) {
               URL.revokeObjectURL(url);
@@ -1368,6 +1469,7 @@ window.__ModuleLoader__.load({
             if (controller.signal.aborted) return;
             replaceUrl(null);
             applyLegend(null);
+            svgRef.current = '';
             const message = error && error.name === 'TypeError'
               ? t('networkFailed')
               : String(error && error.message ? error.message : error);
@@ -1422,12 +1524,35 @@ window.__ModuleLoader__.load({
           await saveFile(snapshot);
           setSavedText(snapshot);
           setSaveNotice(t('saved'));
+          setExternalChanged(false);
         } catch (error) {
           setSaveError(String(error && error.message ? error.message : error));
         } finally {
           setSaving(false);
         }
       }, [saveFile, saving, t]);
+
+      const setDirection = React.useCallback(async (next) => {
+        if (saving || !saveFile || canSave === false) return;
+        const current = draftRef.current;
+        if (explicitDirection(current) === next) return;
+        const updated = withDirection(current, next);
+        if (updated === current) return;
+        setDraft(updated);
+        setSaveError(null);
+        setSaveNotice(null);
+        setSaving(true);
+        try {
+          await saveFile(updated);
+          setSavedText(updated);
+          setSaveNotice(t('saved'));
+          setExternalChanged(false);
+        } catch (error) {
+          setSaveError(String(error && error.message ? error.message : error));
+        } finally {
+          setSaving(false);
+        }
+      }, [saving, saveFile, canSave, t]);
 
       React.useEffect(() => {
         const onKeyDown = (event) => {
@@ -1551,7 +1676,10 @@ window.__ModuleLoader__.load({
         }
         stopInertia();
         const hit = targetFromEvent(event);
-        if (!hit) return;
+        if (!hit) {
+          if (!relinkId) toggleDetail();
+          return;
+        }
         const quoteFromEvent = () => {
           const clicked = event.target && event.target.tagName && event.target.tagName.toLowerCase() === 'text'
             ? (event.target.textContent || '').trim().slice(0, 160)
@@ -1878,6 +2006,71 @@ window.__ModuleLoader__.load({
         }
       };
 
+      const exportName = (ext) => {
+        const raw = chatOrigin ? '' : fileNameOf(resourceAddress);
+        const base = raw.replace(/\.d2$/i, '') || 'diagram';
+        return base + '.' + ext;
+      };
+
+      const downloadUrl = (url, name) => {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = name;
+        link.rel = 'noopener';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      };
+
+      const exportDiagram = async (format) => {
+        const svg = svgRef.current;
+        if (!svg) return;
+        setExportNotice(null);
+        try {
+          if (format === 'svg') {
+            const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+            downloadUrl(url, exportName('svg'));
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            return;
+          }
+          const size = svgSizeOf(svg) || naturalRef.current || { w: 1, h: 1 };
+          const longest = Math.max(size.w, size.h, 1);
+          const factor = Math.max(0.1, Math.min(2, 8192 / longest));
+          const width = Math.max(1, Math.round(size.w * factor));
+          const height = Math.max(1, Math.round(size.h * factor));
+          const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+          try {
+            const image = await new Promise((resolve, reject) => {
+              const img = new Image();
+              img.onload = () => resolve(img);
+              img.onerror = () => reject(new Error('SVG decode failed'));
+              img.src = url;
+            });
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('canvas unavailable');
+            ctx.drawImage(image, 0, 0, width, height);
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+            if (!blob) throw new Error('PNG encoding failed');
+            const pngUrl = URL.createObjectURL(blob);
+            downloadUrl(pngUrl, exportName('png'));
+            setTimeout(() => URL.revokeObjectURL(pngUrl), 1000);
+          } finally {
+            URL.revokeObjectURL(url);
+          }
+        } catch (error) {
+          setExportNotice(t('exportFailed') + ': ' + String(error && error.message ? error.message : error));
+        }
+      };
+
+      React.useEffect(() => {
+        if (!exportNotice) return undefined;
+        const timer = setTimeout(() => setExportNotice(null), 5000);
+        return () => clearTimeout(timer);
+      }, [exportNotice]);
+
       const clearStaleAnnotations = () => {
         if (staleIds.size === 0) return;
         setAnnotations((previous) => previous.filter((item) => !staleIds.has(item.id)));
@@ -1910,8 +2103,15 @@ window.__ModuleLoader__.load({
 
       const ready = Boolean(natural && viewport.w > 0 && viewport.h > 0);
       const fitAllScale = ready ? fitAllCamera(viewport.w, viewport.h, natural).scale : 1;
-      const readableScale = ready ? readableCamera(viewport.w, viewport.h, natural).scale : 1;
-      const scale = view.mode === 'manual' ? view.scale : view.mode === 'fit' ? fitAllScale : readableScale;
+      const fitWidthScale = ready ? fitWidthCamera(viewport.w, viewport.h, natural).scale : 1;
+      const detailScale = clamp(DETAIL_SCALE, MIN_ZOOM, MAX_ZOOM);
+      const scale = view.mode === 'manual'
+        ? view.scale
+        : view.mode === 'fit'
+          ? fitAllScale
+          : view.mode === 'detail'
+            ? detailScale
+            : fitWidthScale;
       const percent = Math.max(1, Math.round(scale * 100));
 
       const positionEditor = React.useCallback(() => {
@@ -1930,6 +2130,23 @@ window.__ModuleLoader__.load({
         editor.style.transform = 'translate3d(' + left.toFixed(1) + 'px,' + top.toFixed(1) + 'px,0)';
       }, []);
 
+      const schedulePersist = React.useCallback(() => {
+        if (chatOrigin || !resourceAddress) return;
+        if (persistTimerRef.current) clearTimeout(persistTimerRef.current);
+        persistTimerRef.current = window.setTimeout(() => {
+          persistTimerRef.current = 0;
+          const nat = naturalRef.current;
+          const cam = cameraRef.current;
+          if (!nat || !cam || !(cam.scale > 0)) return;
+          storeViewPrefs(resourceAddress, {
+            mode: viewModeRef.current,
+            scale: cam.scale,
+            worldX: -cam.x / cam.scale,
+            worldY: -cam.y / cam.scale,
+          });
+        }, 250);
+      }, [chatOrigin, resourceAddress]);
+
       const applyCamera = React.useCallback(() => {
         const cam = cameraRef.current;
         const stage = stageRef.current;
@@ -1940,12 +2157,51 @@ window.__ModuleLoader__.load({
           const gap = (4 / cam.scale).toFixed(2) + 'px';
           if (stage.style.getPropertyValue('--dsh-d2-gap') !== gap) stage.style.setProperty('--dsh-d2-gap', gap);
         }
+        const rail = scrollbarRef.current;
+        const thumb = scrollbarThumbRef.current;
+        if (rail && thumb) {
+          const nat = naturalRef.current;
+          const size = sizeRef.current;
+          const totalH = nat ? nat.h * cam.scale : 0;
+          if (nat && size.h > 0 && totalH > size.h - VIEW_EDGE * 2) {
+            rail.style.display = 'block';
+            const trackH = Math.max(1, size.h - 16);
+            const thumbH = Math.max(24, Math.min(trackH, trackH * size.h / totalH));
+            const minY = size.h - totalH - VIEW_EDGE;
+            const maxY = VIEW_EDGE;
+            const frac = maxY > minY ? clamp((maxY - cam.y) / (maxY - minY), 0, 1) : 0;
+            thumb.style.height = thumbH.toFixed(1) + 'px';
+            thumb.style.transform = 'translateY(' + (8 + frac * (trackH - thumbH)).toFixed(1) + 'px)';
+          } else {
+            rail.style.display = 'none';
+          }
+        }
+        const hRail = hscrollRef.current;
+        const hThumb = hscrollThumbRef.current;
+        if (hRail && hThumb) {
+          const nat = naturalRef.current;
+          const size = sizeRef.current;
+          const totalW = nat ? nat.w * cam.scale : 0;
+          if (nat && size.w > 0 && totalW > size.w - VIEW_EDGE * 2) {
+            hRail.style.display = 'block';
+            const trackW = Math.max(1, size.w - 32);
+            const thumbW = Math.max(24, Math.min(trackW, trackW * size.w / totalW));
+            const minX = size.w - totalW - VIEW_EDGE;
+            const maxX = VIEW_EDGE;
+            const frac = maxX > minX ? clamp((maxX - cam.x) / (maxX - minX), 0, 1) : 0;
+            hThumb.style.width = thumbW.toFixed(1) + 'px';
+            hThumb.style.transform = 'translateX(' + (8 + frac * (trackW - thumbW)).toFixed(1) + 'px)';
+          } else {
+            hRail.style.display = 'none';
+          }
+        }
         const label = Math.max(1, Math.round(cam.scale * 100)) + '%';
         if (zoomValueRef.current && zoomValueRef.current.textContent !== label) {
           zoomValueRef.current.textContent = label;
         }
         positionEditor();
-      }, [positionEditor]);
+        schedulePersist();
+      }, [positionEditor, schedulePersist]);
 
       React.useLayoutEffect(() => {
         const editing = annotations.find((item) => item.id === editingId);
@@ -2097,6 +2353,174 @@ window.__ModuleLoader__.load({
         setView({ mode: 'fit', scale: cam.scale });
       }, [applyCamera, stopInertia, stopZoom]);
 
+      const fitWidthView = React.useCallback(() => {
+        stopZoom();
+        stopInertia();
+        const nat = naturalRef.current;
+        const size = sizeRef.current;
+        if (!nat || !size.w || !size.h) return;
+        const cam = fitWidthCamera(size.w, size.h, nat);
+        cameraRef.current = cam;
+        applyCamera();
+        setView({ mode: 'width', scale: cam.scale });
+      }, [applyCamera, stopInertia, stopZoom]);
+
+      const detailView = React.useCallback(() => {
+        const nat = naturalRef.current;
+        const size = sizeRef.current;
+        if (!nat || !size.w || !size.h) return;
+        if (viewModeRef.current !== 'detail' && fitWidthCamera(size.w, size.h, nat).scale >= DETAIL_SCALE - 0.001) return;
+        stopZoom();
+        stopInertia();
+        const base = cameraRef.current;
+        const worldCx = (size.w / 2 - base.x) / base.scale;
+        const worldCy = (size.h / 2 - base.y) / base.scale;
+        const nextScale = clamp(DETAIL_SCALE, MIN_ZOOM, MAX_ZOOM);
+        const cam = clampCamera({
+          scale: nextScale,
+          x: size.w / 2 - worldCx * nextScale,
+          y: size.h / 2 - worldCy * nextScale,
+        }, size.w, size.h, nat);
+        cameraRef.current = cam;
+        applyCamera();
+        setView({ mode: 'detail', scale: cam.scale });
+      }, [applyCamera, stopInertia, stopZoom]);
+
+      const toggleDetail = React.useCallback(() => {
+        if (viewModeRef.current === 'detail') {
+          fitWidthView();
+          return;
+        }
+        detailView();
+      }, [detailView, fitWidthView]);
+
+      const panBy = React.useCallback((dx, dy) => {
+        const nat = naturalRef.current;
+        const size = sizeRef.current;
+        if (!nat || !size.w || !size.h) return;
+        stopZoom();
+        stopInertia();
+        const base = cameraRef.current;
+        const target = clampCamera({
+          scale: base.scale,
+          x: base.x + dx,
+          y: base.y + dy,
+        }, size.w, size.h, nat);
+        beginManual();
+        runZoom(target);
+      }, [beginManual, runZoom, stopInertia, stopZoom]);
+
+      const scrollByWheel = React.useCallback((dx, dy) => {
+        const nat = naturalRef.current;
+        const size = sizeRef.current;
+        if (!nat || !size.w || !size.h) return;
+        stopZoom();
+        stopInertia();
+        const base = cameraRef.current;
+        const target = clampCamera({
+          scale: base.scale,
+          x: base.x - dx,
+          y: base.y - dy,
+        }, size.w, size.h, nat);
+        if (target.x === base.x && target.y === base.y) return;
+        cameraRef.current = target;
+        applyCamera();
+      }, [applyCamera, stopInertia, stopZoom]);
+
+      const onScrollbarPointerDown = (event) => {
+        if (event.button !== 0) return;
+        const rail = scrollbarRef.current;
+        const nat = naturalRef.current;
+        const size = sizeRef.current;
+        if (!rail || !nat || !size.w || !size.h) return;
+        const baseScale = cameraRef.current.scale;
+        const totalH = nat.h * baseScale;
+        if (totalH <= size.h - VIEW_EDGE * 2) return;
+        event.preventDefault();
+        event.stopPropagation();
+        stopZoom();
+        stopInertia();
+        beginManual();
+        if (scrollbarThumbRef.current) scrollbarThumbRef.current.classList.add('is-dragging');
+        const box = rail.getBoundingClientRect();
+        const trackH = Math.max(1, size.h - 16);
+        const thumbH = Math.max(24, Math.min(trackH, trackH * size.h / totalH));
+        const minY = size.h - totalH - VIEW_EDGE;
+        const maxY = VIEW_EDGE;
+        const applyAt = (clientY) => {
+          const offset = clamp(clientY - box.top - 8 - thumbH / 2, 0, Math.max(0, trackH - thumbH));
+          const frac = trackH - thumbH > 0 ? offset / (trackH - thumbH) : 0;
+          const y = maxY - frac * (maxY - minY);
+          cameraRef.current = clampCamera({
+            scale: baseScale,
+            x: cameraRef.current.x,
+            y,
+          }, size.w, size.h, nat);
+          applyCamera();
+        };
+        const onMove = (ev) => {
+          ev.preventDefault();
+          applyAt(ev.clientY);
+        };
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+          if (scrollbarThumbRef.current) scrollbarThumbRef.current.classList.remove('is-dragging');
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+        applyAt(event.clientY);
+      };
+
+      const onHorizontalScrollbarPointerDown = (event) => {
+        if (event.button !== 0) return;
+        const rail = hscrollRef.current;
+        const nat = naturalRef.current;
+        const size = sizeRef.current;
+        if (!rail || !nat || !size.w || !size.h) return;
+        const baseScale = cameraRef.current.scale;
+        const totalW = nat.w * baseScale;
+        if (totalW <= size.w - VIEW_EDGE * 2) return;
+        event.preventDefault();
+        event.stopPropagation();
+        stopZoom();
+        stopInertia();
+        beginManual();
+        if (hscrollThumbRef.current) hscrollThumbRef.current.classList.add('is-dragging');
+        const box = rail.getBoundingClientRect();
+        const trackW = Math.max(1, size.w - 32);
+        const thumbW = Math.max(24, Math.min(trackW, trackW * size.w / totalW));
+        const minX = size.w - totalW - VIEW_EDGE;
+        const maxX = VIEW_EDGE;
+        const applyAt = (clientX) => {
+          const offset = clamp(clientX - box.left - 8 - thumbW / 2, 0, Math.max(0, trackW - thumbW));
+          const frac = trackW - thumbW > 0 ? offset / (trackW - thumbW) : 0;
+          const x = maxX - frac * (maxX - minX);
+          cameraRef.current = clampCamera({
+            scale: baseScale,
+            x,
+            y: cameraRef.current.y,
+          }, size.w, size.h, nat);
+          applyCamera();
+        };
+        const onMove = (ev) => {
+          ev.preventDefault();
+          applyAt(ev.clientX);
+        };
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+          if (hscrollThumbRef.current) hscrollThumbRef.current.classList.remove('is-dragging');
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+        applyAt(event.clientX);
+      };
+
       const focusRect = React.useCallback((rect) => {
         const nat = naturalRef.current;
         const size = sizeRef.current;
@@ -2167,18 +2591,46 @@ window.__ModuleLoader__.load({
       React.useLayoutEffect(() => {
         naturalRef.current = natural;
         if (!natural || !viewport.w || !viewport.h) return;
-        if (view.mode === 'readable') {
-          const all = fitAllCamera(viewport.w, viewport.h, natural);
-          let focus = null;
-          if (all.scale < MIN_READABLE_SCALE) {
-            const scale = clamp(MIN_READABLE_SCALE, MIN_ZOOM, MAX_ZOOM);
-            focus = focusFromStage(stageRef.current, natural, viewport.w / scale, viewport.h / scale);
+        const vw = viewport.w;
+        const vh = viewport.h;
+        const prefs = prefsRef.current;
+        const first = !restoredRef.current;
+        if (view.mode === 'width') {
+          const prev = cameraRef.current;
+          const worldY = prev.scale > 0 ? -prev.y / prev.scale : 0;
+          let cam = fitWidthCamera(vw, vh, natural);
+          if (first && prefs && prefs.mode === 'width') {
+            cam = clampCamera({ ...cam, y: -prefs.worldY * cam.scale }, vw, vh, natural);
+          } else {
+            cam = clampCamera({ ...cam, y: -worldY * cam.scale }, vw, vh, natural);
           }
-          cameraRef.current = readableCamera(viewport.w, viewport.h, natural, focus);
-        } else if (view.mode === 'fit') cameraRef.current = fitAllCamera(viewport.w, viewport.h, natural);
-        else cameraRef.current = clampCamera(cameraRef.current, viewport.w, viewport.h, natural);
+          cameraRef.current = cam;
+        } else if (view.mode === 'fit') {
+          cameraRef.current = fitAllCamera(vw, vh, natural);
+        } else if (view.mode === 'detail') {
+          if (first && prefs && prefs.mode === 'detail' && prefs.scale) {
+            const savedScale = clamp(prefs.scale, MIN_ZOOM, MAX_ZOOM);
+            cameraRef.current = clampCamera({
+              scale: savedScale,
+              x: -prefs.worldX * savedScale,
+              y: -prefs.worldY * savedScale,
+            }, vw, vh, natural);
+          } else {
+            cameraRef.current = clampCamera(cameraRef.current, vw, vh, natural);
+          }
+        } else if (first && prefs && prefs.mode === 'manual' && prefs.scale) {
+          const savedScale = clamp(prefs.scale, MIN_ZOOM, MAX_ZOOM);
+          cameraRef.current = clampCamera({
+            scale: savedScale,
+            x: -prefs.worldX * savedScale,
+            y: -prefs.worldY * savedScale,
+          }, vw, vh, natural);
+        } else {
+          cameraRef.current = clampCamera(cameraRef.current, vw, vh, natural);
+        }
+        restoredRef.current = true;
         applyCamera();
-      }, [natural, viewport.w, viewport.h, view.mode, mode, state.url, hitMarkup, applyCamera]);
+      }, [natural, viewport.w, viewport.h, view.mode, mode, state.url, hitMarkup, text, applyCamera]);
 
       React.useEffect(() => {
         const element = scrollRef.current;
@@ -2186,15 +2638,22 @@ window.__ModuleLoader__.load({
         const onWheel = (event) => {
           event.preventDefault();
           const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
-          const delta = event.deltaY * unit;
-          if (!delta) return;
-          const box = element.getBoundingClientRect();
-          const factor = clamp(Math.exp(-delta * 0.0014), 0.6, 1.6);
-          zoomAt(factor, event.clientX - box.left, event.clientY - box.top);
+          if (event.ctrlKey || event.metaKey) {
+            const delta = event.deltaY * unit;
+            if (!delta) return;
+            const box = element.getBoundingClientRect();
+            const factor = clamp(Math.exp(-delta * 0.0014), 0.6, 1.6);
+            zoomAt(factor, event.clientX - box.left, event.clientY - box.top);
+            return;
+          }
+          const dx = (event.deltaX + (event.shiftKey ? event.deltaY : 0)) * unit;
+          const dy = event.shiftKey ? 0 : event.deltaY * unit;
+          if (!dx && !dy) return;
+          scrollByWheel(dx, dy);
         };
         element.addEventListener('wheel', onWheel, { passive: false });
         return () => element.removeEventListener('wheel', onWheel);
-      }, [zoomAt, mode, state.url]);
+      }, [zoomAt, scrollByWheel, mode, state.url]);
 
       React.useEffect(() => {
         const onKeyDown = (event) => {
@@ -2217,6 +2676,31 @@ window.__ModuleLoader__.load({
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
       }, [zoomBy, fitView, openSearch, mode, state.url]);
+
+      React.useEffect(() => {
+        const onKeyDown = (event) => {
+          if (mode !== 'preview' || !state.url) return;
+          if (event.ctrlKey || event.metaKey || event.altKey) return;
+          const target = event.target;
+          const tag = target && target.tagName ? String(target.tagName).toUpperCase() : '';
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A') return;
+          if (target && target.isContentEditable === true) return;
+          const size = sizeRef.current;
+          let handled = true;
+          if (event.key === 'ArrowUp') panBy(0, KEY_PAN_STEP);
+          else if (event.key === 'ArrowDown') panBy(0, -KEY_PAN_STEP);
+          else if (event.key === 'ArrowLeft') panBy(KEY_PAN_STEP, 0);
+          else if (event.key === 'ArrowRight') panBy(-KEY_PAN_STEP, 0);
+          else if (event.key === 'PageUp' || (event.key === ' ' && event.shiftKey)) panBy(0, size.h * 0.85);
+          else if (event.key === 'PageDown' || event.key === ' ') panBy(0, -size.h * 0.85);
+          else if (event.key === 'Home') panBy(0, size.h * 100);
+          else if (event.key === 'End') panBy(0, -size.h * 100);
+          else handled = false;
+          if (handled) event.preventDefault();
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+      }, [mode, state.url, panBy]);
 
       const diagramLayer = React.useMemo(() => {
         if (!state.url) return null;
@@ -2405,6 +2889,40 @@ window.__ModuleLoader__.load({
           title: t('fitAll') + ' (Ctrl+0)',
           onClick: fitView,
         }, t('fitAll')),
+        h('button', {
+          type: 'button',
+          className: 'dsh-d2-zoom-button' + (view.mode === 'width' ? ' is-active' : ''),
+          'aria-pressed': view.mode === 'width',
+          title: t('fitWidth'),
+          onClick: fitWidthView,
+        }, t('fitWidth')),
+        h('button', {
+          type: 'button',
+          className: 'dsh-d2-zoom-button' + (view.mode === 'detail' ? ' is-active' : ''),
+          'aria-pressed': view.mode === 'detail',
+          title: t('detailHint'),
+          disabled: view.mode !== 'detail' && fitWidthScale >= DETAIL_SCALE - 0.001,
+          onClick: toggleDetail,
+        }, t('detail')),
+      ) : null;
+
+      const direction = explicitDirection(draft) || 'down';
+      const canWrite = !saveHidden && draft.trim() !== '' && Boolean(saveFile);
+      const directionControls = canWrite ? h('label', {
+        className: 'dsh-d2-direction',
+        title: canSave === false ? t('noSavePath') : t('direction'),
+      },
+        h('span', { 'aria-hidden': 'true' }, t('direction')),
+        h('select', {
+          className: 'dsh-d2-direction-select',
+          'aria-label': t('direction'),
+          value: direction,
+          disabled: saving || canSave === false,
+          onChange: (event) => { void setDirection(event.target.value); },
+        }, DIRECTIONS.map((value) => h('option', {
+          key: value,
+          value,
+        }, t('direction' + value.charAt(0).toUpperCase() + value.slice(1)))))
       ) : null;
 
       const toolbar = h('div', { className: 'dsh-d2-toolbar' },
@@ -2441,7 +2959,23 @@ window.__ModuleLoader__.load({
               title: t('search') + ' (Ctrl+F)',
               onClick: () => (searchOpen ? closeSearch() : openSearch()),
             }, t('search')) : null,
+            state.url && mode === 'preview' ? h('button', {
+              type: 'button',
+              className: 'dsh-d2-tool',
+              title: t('exportSvg'),
+              onClick: () => { void exportDiagram('svg'); },
+            }, t('exportSvg')) : null,
+            state.url && mode === 'preview' ? h('button', {
+              type: 'button',
+              className: 'dsh-d2-tool',
+              title: t('exportPng'),
+              onClick: () => { void exportDiagram('png'); },
+            }, t('exportPng')) : null,
           ),
+          exportNotice
+            ? h('span', { className: 'dsh-d2-save-error', role: 'alert', title: exportNotice }, exportNotice)
+            : null,
+          directionControls,
           zoomControls,
           saveHidden ? null : h('div', { className: 'dsh-d2-save-group' },
             saveError
@@ -2449,6 +2983,9 @@ window.__ModuleLoader__.load({
               : null,
             saveNotice && !dirty
               ? h('span', { className: 'dsh-d2-save-notice', role: 'status' }, saveNotice)
+              : null,
+            externalChanged
+              ? h('span', { className: 'dsh-d2-dirty', role: 'status', title: t('externalChanged') }, t('externalChanged'))
               : null,
             dirty
               ? h('span', { className: 'dsh-d2-dirty', role: 'status' }, t('unsaved'))
@@ -2741,6 +3278,22 @@ window.__ModuleLoader__.load({
                 onPointerUp: onStagePointerUp,
                 onPointerCancel: onStagePointerUp,
               }, body),
+              mode === 'preview' && state.url && natural
+                ? h('div', {
+                    className: 'dsh-d2-vscroll',
+                    ref: scrollbarRef,
+                    onPointerDown: onScrollbarPointerDown,
+                    onDoubleClick: (event) => event.stopPropagation(),
+                  }, h('div', { className: 'dsh-d2-vscroll-thumb', ref: scrollbarThumbRef }))
+                : null,
+              mode === 'preview' && state.url && natural
+                ? h('div', {
+                    className: 'dsh-d2-hscroll',
+                    ref: hscrollRef,
+                    onPointerDown: onHorizontalScrollbarPointerDown,
+                    onDoubleClick: (event) => event.stopPropagation(),
+                  }, h('div', { className: 'dsh-d2-hscroll-thumb', ref: hscrollThumbRef }))
+                : null,
               corner,
               relinkBar,
               overlay));
