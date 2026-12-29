@@ -54,6 +54,14 @@ window.__ModuleLoader__.load({
         directionUp: 'Bottom to top',
         directionLeft: 'Right to left',
         directionRight: 'Left to right',
+        directionOriginal: 'Original',
+        directionPickerHint: 'Preview only; does not change the source file',
+        directionRendering: 'Rendering direction previews\u2026',
+        directionRenderFailed: 'Could not render direction previews',
+        directionApply: 'Write to source',
+        directionApplyHint: 'Write the selected direction into the .d2 source file and save',
+        directionAlready: 'Source already uses this direction',
+        directionDone: 'Done',
         fitWidth: 'Fit width',
         detail: 'Detail',
         detailHint: 'Zoom in to a readable size; click again to fit width (double-click blank area)',
@@ -143,6 +151,14 @@ window.__ModuleLoader__.load({
         directionUp: '从下到上',
         directionLeft: '从右到左',
         directionRight: '从左到右',
+        directionOriginal: '原图',
+        directionPickerHint: '仅切换预览方向，不修改源文件',
+        directionRendering: '正在生成方向缩略图…',
+        directionRenderFailed: '方向缩略图生成失败',
+        directionApply: '写入源文件',
+        directionApplyHint: '把所选方向写入 .d2 源文件并保存',
+        directionAlready: '源文件已是该方向',
+        directionDone: '完成',
         fitWidth: '适应宽度',
         detail: '细节',
         detailHint: '放大到可读大小（正文约 19px）；再点一次返回适应宽度，也可双击空白处切换',
@@ -243,10 +259,28 @@ window.__ModuleLoader__.load({
       '.dsh-d2-tool{padding:3px 8px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.35));border-radius:6px;background:transparent;color:inherit;font:inherit;line-height:1.5;cursor:pointer}',
       '.dsh-d2-tool.is-active{background:var(--dsw-alias-bg-layer-2,rgba(127,127,127,.18));font-weight:600}',
       '.dsh-d2-tool:disabled{opacity:.45;cursor:default}',
-      '.dsh-d2-direction{display:inline-flex;align-items:center;gap:4px;color:var(--dsw-alias-label-secondary,#888)}',
-      '.dsh-d2-direction-select{height:24px;padding:0 6px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.35));border-radius:6px;background:var(--dsw-alias-bg-base,transparent);color:var(--dsw-alias-label-primary,#222);font:inherit;line-height:1.5;cursor:pointer}',
-      '.dsh-d2-direction-select:focus-visible{outline:2px solid var(--dsw-alias-label-primary,#222);outline-offset:1px}',
-      '.dsh-d2-direction-select:disabled{opacity:.5;cursor:default}',
+      '.dsh-d2-direction{display:inline-flex;align-items:center}',
+      '.dsh-d2-direction-button{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.35));border-radius:6px;background:transparent;color:inherit;font:inherit;line-height:1.5;cursor:pointer}',
+      '.dsh-d2-direction-button:hover{background:var(--d2-hover)}',
+      '.dsh-d2-direction-button.is-open{background:var(--dsw-alias-bg-layer-2,rgba(127,127,127,.18))}',
+      '.dsh-d2-direction-button:focus-visible{outline:2px solid var(--dsw-alias-label-primary,#222);outline-offset:1px}',
+      '.dsh-d2-direction-value{font-weight:600}',
+      '.dsh-d2-direction-panel{position:fixed;z-index:1000;box-sizing:border-box;overflow:auto;padding:10px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.3));border-radius:12px;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1a1a1a);font:12px/1.5 var(--dsw-font,sans-serif);text-align:left;white-space:normal;box-shadow:0 1px 2px rgba(15,23,42,.06),0 18px 44px -22px rgba(15,23,42,.3)}',
+      '.dsh-d2-direction-status{padding:18px 8px;text-align:center;color:var(--dsw-alias-label-secondary,#888)}',
+      '.dsh-d2-direction-status.is-error{color:var(--dsw-alias-state-error-primary,#d33)}',
+      '.dsh-d2-dir-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}',
+      '.dsh-d2-dir-card{display:flex;flex-direction:column;gap:4px;min-width:0;padding:4px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.3));border-radius:8px;background:var(--dsw-alias-bg-layer-2,rgba(127,127,127,.06));color:inherit;font:inherit;text-align:center;cursor:pointer}',
+      '.dsh-d2-dir-card:hover{background:var(--d2-hover)}',
+      '.dsh-d2-dir-card.is-active{border-color:var(--d2-accent);background:var(--d2-accent-soft);box-shadow:0 0 0 1px var(--d2-accent)}',
+      '.dsh-d2-dir-card:focus-visible{outline:2px solid var(--d2-accent-line);outline-offset:1px}',
+      '.dsh-d2-dir-card:disabled{opacity:.5;cursor:default}',
+      '.dsh-d2-dir-thumb{display:flex;align-items:center;justify-content:center;height:86px;overflow:hidden;border-radius:6px;background:var(--dsw-alias-bg-base,#fff)}',
+      '.dsh-d2-dir-thumb img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;pointer-events:none}',
+      '.dsh-d2-dir-thumb-missing{color:var(--dsw-alias-label-secondary,#888);font-size:14px}',
+      '.dsh-d2-dir-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:1.4}',
+      '.dsh-d2-dir-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;margin-top:8px}',
+      '.dsh-d2-dir-note{flex:1 1 auto;min-width:0;color:var(--dsw-alias-label-secondary,#888);font-size:11px;line-height:1.5}',
+      '.dsh-d2-dir-actions{display:flex;align-items:center;gap:6px;flex:none}',
       '.dsh-d2-tool:focus-visible{outline:2px solid var(--dsw-alias-label-primary,#222);outline-offset:1px}',
       '.dsh-d2-notes{flex:none;max-height:190px;overflow:auto;padding:8px 10px;border-bottom:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.25));font-size:12px;color:var(--dsw-alias-label-primary,#222)}',
       '.dsh-d2-notes-empty{color:var(--dsw-alias-label-secondary,#888);line-height:1.6}',
@@ -264,6 +298,7 @@ window.__ModuleLoader__.load({
       '.dsh-d2-note-actions{display:flex;justify-content:flex-end;gap:6px}',
       '.dsh-d2-preview{position:relative;flex:1;min-height:0;overflow:hidden}',
       '.dsh-d2-corner{position:absolute;top:8px;left:8px;z-index:5;display:flex;flex-direction:column;align-items:flex-start;gap:6px;box-sizing:border-box;max-width:min(360px,calc(100% - 16px));max-height:calc(100% - 16px);pointer-events:none}',
+      '.dsh-d2-corner.is-right{left:auto;right:8px;align-items:flex-end}',
       '.dsh-d2-corner>*{pointer-events:auto}',
       '.dsh-d2-fill{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;max-width:100%;flex:none}',
       '.dsh-d2-fill-button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 13px;border:0;border-radius:999px;background:var(--d2-accent);color:var(--dsw-alias-label-primary-inverted,#fff);font:600 12px/1 var(--dsw-font,sans-serif);cursor:pointer;box-shadow:0 2px 6px rgba(15,23,42,.12),0 10px 24px -14px rgba(15,23,42,.45)}',
@@ -391,6 +426,30 @@ window.__ModuleLoader__.load({
         x: sw <= vw - VIEW_EDGE * 2 ? (vw - sw) / 2 : VIEW_EDGE,
         y: VIEW_EDGE,
       }, vw, vh, natural);
+    }
+
+    function legendSideFor(boxes, legendW, legendH, vw, vh, natural) {
+      const cam = fitWidthCamera(vw, vh, natural);
+      if (!cam || !(cam.scale > 0)) return 'left';
+      const pad = 8;
+      const overlapAt = (leftPx) => {
+        const rect = {
+          left: (leftPx - cam.x) / cam.scale,
+          top: (pad - cam.y) / cam.scale,
+          width: legendW / cam.scale,
+          height: legendH / cam.scale,
+        };
+        let area = 0;
+        for (const box of boxes) {
+          const ix = Math.min(rect.left + rect.width, box.left + box.width) - Math.max(rect.left, box.left);
+          const iy = Math.min(rect.top + rect.height, box.top + box.height) - Math.max(rect.top, box.top);
+          if (ix > 0 && iy > 0) area += ix * iy;
+        }
+        return area;
+      };
+      const left = overlapAt(pad);
+      const right = overlapAt(vw - pad - legendW);
+      return right + 1e-6 < left ? 'right' : 'left';
     }
 
     const DIRECTIONS = ['down', 'up', 'right', 'left'];
@@ -904,10 +963,58 @@ window.__ModuleLoader__.load({
       }
     }
 
+    let hostContext = null;
+
+    function chatSessionOf(address) {
+      const match = /^dsh-d2-chat:\/\/([^/?#]+)/.exec(String(address || ''));
+      if (!match) return null;
+      try {
+        const id = decodeURIComponent(match[1]);
+        return id && id !== 'local' ? id : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function hostComposerOf(sessionId) {
+      if (!hostContext || !sessionId) return null;
+      try {
+        const sessions = typeof hostContext.get === 'function' ? hostContext.get('sessions') : null;
+        const scope = sessions && typeof sessions.scope === 'function' ? sessions.scope(sessionId) : null;
+        if (!scope) return null;
+        const conversation = typeof hostContext.get === 'function' ? hostContext.get('conversation') : null;
+        if (!conversation || !conversation.input || typeof conversation.input.for !== 'function') return null;
+        const input = conversation.input.for(scope);
+        return input && typeof input.setDraft === 'function' ? input : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function hostComposerSnapshotOf(sessionId) {
+      const input = hostComposerOf(sessionId);
+      if (!input || !input.state || typeof input.state.getSnapshot !== 'function') return null;
+      try {
+        const snapshot = input.state.getSnapshot();
+        return snapshot && typeof snapshot === 'object' ? snapshot : null;
+      } catch {
+        return null;
+      }
+    }
+
+    const composerEntries = new Set();
+
+    function pickComposerEntry(preferredSessionId) {
+      let fallback = null;
+      for (const entry of composerEntries) {
+        if (!entry.actions || typeof entry.actions.setDraft !== 'function') continue;
+        if (preferredSessionId && entry.sessionId === preferredSessionId) return entry;
+        fallback = entry;
+      }
+      return fallback;
+    }
+
     const composerBridge = {
-      actions: null,
-      readDraft: () => '',
-      readPhase: () => 'plain',
       listeners: new Set(),
       emit() {
         composerBridge.listeners.forEach((listener) => {
@@ -924,31 +1031,52 @@ window.__ModuleLoader__.load({
           composerBridge.listeners.delete(listener);
         };
       },
+      readDraft(sessionId) {
+        const entry = pickComposerEntry(sessionId);
+        if (entry) return entry.readDraft();
+        const snapshot = hostComposerSnapshotOf(sessionId);
+        return snapshot && typeof snapshot.draft === 'string' ? snapshot.draft : '';
+      },
+      readPhase(sessionId) {
+        const entry = pickComposerEntry(sessionId);
+        if (entry) return entry.readPhase();
+        const snapshot = hostComposerSnapshotOf(sessionId);
+        return snapshot && typeof snapshot.phase === 'string' ? snapshot.phase : 'plain';
+      },
     };
 
     function ComposerBridge(props) {
       const inputActions = props && props.inputActions;
+      const sessionId = props && typeof props.sessionId === 'string' ? props.sessionId : null;
       const useInput = props && props.useInput;
       const latest = React.useRef(null);
       const snapshot = typeof useInput === 'function' ? useInput((state) => state) : null;
-      if (snapshot) {
-        latest.current = snapshot;
-        composerBridge.readDraft = () => (latest.current && typeof latest.current.draft === 'string' ? latest.current.draft : '');
-        composerBridge.readPhase = () => (latest.current && typeof latest.current.phase === 'string' ? latest.current.phase : 'plain');
+      if (snapshot) latest.current = snapshot;
+      const entryRef = React.useRef(null);
+      if (!entryRef.current) {
+        entryRef.current = {
+          sessionId: null,
+          actions: null,
+          readDraft: () => '',
+          readPhase: () => 'plain',
+        };
       }
+      const entry = entryRef.current;
+      entry.sessionId = sessionId;
+      entry.actions = inputActions || null;
+      entry.readDraft = () => (latest.current && typeof latest.current.draft === 'string' ? latest.current.draft : '');
+      entry.readPhase = () => (latest.current && typeof latest.current.phase === 'string' ? latest.current.phase : 'plain');
+      React.useEffect(() => {
+        composerEntries.add(entry);
+        composerBridge.emit();
+        return () => {
+          composerEntries.delete(entry);
+          composerBridge.emit();
+        };
+      }, [entry]);
       React.useEffect(() => {
         composerBridge.emit();
-      }, [snapshot]);
-      React.useEffect(() => {
-        composerBridge.actions = inputActions;
-        return () => {
-          if (composerBridge.actions === inputActions) {
-            composerBridge.actions = null;
-            composerBridge.readDraft = () => '';
-            composerBridge.readPhase = () => 'plain';
-          }
-        };
-      }, [inputActions]);
+      }, [snapshot, inputActions, sessionId]);
       return null;
     }
 
@@ -1061,8 +1189,12 @@ window.__ModuleLoader__.load({
         const scale = Number(data.scale);
         const worldX = Number(data.worldX);
         const worldY = Number(data.worldY);
+        const viewDirection = data.viewDirection === 'source' || DIRECTIONS.indexOf(data.viewDirection) >= 0
+          ? data.viewDirection
+          : (data.followSource ? 'source' : 'down');
         return {
           mode,
+          viewDirection,
           scale: Number.isFinite(scale) && scale > 0 ? clamp(scale, MIN_ZOOM, MAX_ZOOM) : null,
           worldX: Number.isFinite(worldX) ? worldX : 0,
           worldY: Number.isFinite(worldY) ? worldY : 0,
@@ -1086,6 +1218,11 @@ window.__ModuleLoader__.load({
       if (prefs && prefs.mode === 'manual' && prefs.scale) return { mode: 'manual', scale: prefs.scale };
       if (prefs && prefs.mode !== 'manual') return { mode: prefs.mode, scale: prefs.scale || 1 };
       return { mode: 'width', scale: 1 };
+    }
+
+    function initialDirectionMode(resourceAddress) {
+      const prefs = loadViewPrefs(resourceAddress);
+      return prefs ? prefs.viewDirection : 'down';
     }
 
     const annotationCache = new Map();
@@ -1231,13 +1368,16 @@ window.__ModuleLoader__.load({
     }
 
     function D2Canvas(props) {
-      const { text, colorScheme, resourceAddress, scrollportRef, t, saveFile, canSave, origin, readOnlySource, hideSave } = props;
+      const { text, colorScheme, resourceAddress, scrollportRef, t, saveFile, canSave, origin, readOnlySource, hideSave, sessionId } = props;
       const chatOrigin = origin === 'chat';
       const sourceReadOnly = Boolean(readOnlySource);
       const saveHidden = Boolean(hideSave);
+      const parsedAddress = parseFileAddress(resourceAddress);
+      const composerSessionId = sessionId || (parsedAddress && parsedAddress.sessionId) || chatSessionOf(resourceAddress);
       const urlRef = React.useRef(null);
       const legendUrlRef = React.useRef(null);
       const legendBodyIdRef = React.useRef(null);
+      const legendPanelRef = React.useRef(null);
       if (!legendBodyIdRef.current) legendBodyIdRef.current = 'dsh-d2-legend-body-' + (++legendSeq);
       const scrollRef = React.useRef(null);
       const imageRef = React.useRef(null);
@@ -1256,6 +1396,8 @@ window.__ModuleLoader__.load({
       const hscrollRef = React.useRef(null);
       const hscrollThumbRef = React.useRef(null);
       const viewModeRef = React.useRef('width');
+      const directionModeRef = React.useRef('down');
+      const directionWrapRef = React.useRef(null);
       const prefsRef = React.useRef(loadViewPrefs(chatOrigin ? '' : resourceAddress));
       const restoredRef = React.useRef(false);
       const persistTimerRef = React.useRef(0);
@@ -1284,6 +1426,7 @@ window.__ModuleLoader__.load({
       const [targets, setTargets] = React.useState(null);
       const [legend, setLegend] = React.useState(null);
       const [legendOpen, setLegendOpen] = React.useState(true);
+      const [legendSide, setLegendSide] = React.useState('left');
       const [legendPrefs, setLegendPrefs] = React.useState(loadLegendPrefs);
       const legendScale = legendPrefs.scale;
       const legendOpacity = legendPrefs.opacity;
@@ -1295,6 +1438,30 @@ window.__ModuleLoader__.load({
         });
       }, []);
       const [view, setView] = React.useState(() => initialViewState(chatOrigin ? '' : resourceAddress));
+      const [directionMode, setDirectionMode] = React.useState(() => (chatOrigin ? 'down' : initialDirectionMode(resourceAddress)));
+      const [directionOpen, setDirectionOpen] = React.useState(false);
+      const [directionThumbs, setDirectionThumbs] = React.useState({ status: 'idle', items: [] });
+      const [directionPanelPos, setDirectionPanelPos] = React.useState(null);
+      const closeDirectionPicker = React.useCallback(() => {
+        setDirectionOpen(false);
+        setDirectionThumbs({ status: 'idle', items: [] });
+      }, []);
+      const toggleDirectionPicker = React.useCallback(() => {
+        if (directionOpen) {
+          closeDirectionPicker();
+          return;
+        }
+        const wrap = directionWrapRef.current;
+        const rect = wrap ? wrap.getBoundingClientRect() : null;
+        const vw = window.innerWidth || 1024;
+        const vh = window.innerHeight || 768;
+        const width = Math.min(480, vw - 16);
+        const left = rect ? clamp(rect.right - width, 8, Math.max(8, vw - width - 8)) : 8;
+        const top = rect ? rect.bottom + 6 : 8;
+        setDirectionPanelPos({ left, top, width, maxHeight: Math.max(160, vh - top - 8) });
+        setDirectionThumbs({ status: 'loading', items: [] });
+        setDirectionOpen(true);
+      }, [directionOpen, closeDirectionPicker]);
       const [viewport, setViewport] = React.useState({ w: 0, h: 0 });
       const annotationKey = annotationsKeyOf(resourceAddress);
       const [annotations, setAnnotations] = React.useState(() => loadSharedAnnotations(annotationKey));
@@ -1319,6 +1486,7 @@ window.__ModuleLoader__.load({
       savedRef.current = savedText;
       naturalRef.current = natural;
       viewModeRef.current = view.mode;
+      directionModeRef.current = directionMode;
 
       const replaceUrl = React.useCallback((nextUrl) => {
         if (urlRef.current === nextUrl) return;
@@ -1436,7 +1604,10 @@ window.__ModuleLoader__.load({
               method: 'POST',
               headers: { 'content-type': 'application/json' },
               credentials: 'same-origin',
-              body: JSON.stringify({ source: withDirection(draft, 'down'), theme: colorScheme }),
+              body: JSON.stringify({
+                source: directionMode === 'source' ? draft : withDirection(draft, directionMode),
+                theme: colorScheme,
+              }),
               signal: controller.signal,
             });
             const payload = await response.json().catch(() => null);
@@ -1485,7 +1656,79 @@ window.__ModuleLoader__.load({
           clearTimeout(timer);
           controller.abort();
         };
-      }, [draft, colorScheme, replaceUrl, applyLegend]);
+      }, [draft, colorScheme, directionMode, replaceUrl, applyLegend]);
+
+      React.useEffect(() => {
+        if (!directionOpen) return undefined;
+        const source = draft;
+        if (!source.trim()) {
+          setDirectionThumbs({ status: 'error', items: [] });
+          return undefined;
+        }
+        const controller = new AbortController();
+        const urls = [];
+        let cancelled = false;
+        setDirectionThumbs({ status: 'loading', items: [] });
+        const variants = [
+          { key: 'source', source },
+          ...DIRECTIONS.map((dir) => ({ key: dir, source: withDirection(source, dir) })),
+        ];
+        void (async () => {
+          const settled = await Promise.all(variants.map(async (variant) => {
+            try {
+              const response = await fetch(RENDER_URL, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ source: variant.source, theme: colorScheme }),
+                signal: controller.signal,
+              });
+              const payload = await response.json().catch(() => null);
+              if (!response.ok || !payload || typeof payload.svg !== 'string') return { key: variant.key, url: null };
+              const url = URL.createObjectURL(new Blob([payload.svg], { type: 'image/svg+xml' }));
+              urls.push(url);
+              return { key: variant.key, url };
+            } catch {
+              return { key: variant.key, url: null };
+            }
+          }));
+          if (cancelled) {
+            urls.forEach((url) => URL.revokeObjectURL(url));
+            return;
+          }
+          if (settled.every((item) => !item.url)) {
+            setDirectionThumbs({ status: 'error', items: [] });
+          } else {
+            setDirectionThumbs({ status: 'ready', items: settled });
+          }
+        })();
+        return () => {
+          cancelled = true;
+          controller.abort();
+          urls.forEach((url) => URL.revokeObjectURL(url));
+        };
+      }, [directionOpen, draft, colorScheme]);
+
+      React.useEffect(() => {
+        if (!directionOpen) return undefined;
+        const onDown = (event) => {
+          const wrap = directionWrapRef.current;
+          if (wrap && wrap.contains(event.target)) return;
+          closeDirectionPicker();
+        };
+        const onKey = (event) => {
+          if (event.key === 'Escape') closeDirectionPicker();
+        };
+        const onResize = () => closeDirectionPicker();
+        document.addEventListener('mousedown', onDown, true);
+        document.addEventListener('keydown', onKey);
+        window.addEventListener('resize', onResize);
+        return () => {
+          document.removeEventListener('mousedown', onDown, true);
+          document.removeEventListener('keydown', onKey);
+          window.removeEventListener('resize', onResize);
+        };
+      }, [directionOpen, closeDirectionPicker]);
 
       React.useLayoutEffect(() => {
         if (mode !== 'preview' || !state.url || !hitMarkup || annotations.length === 0) {
@@ -1533,11 +1776,11 @@ window.__ModuleLoader__.load({
       }, [saveFile, saving, t]);
 
       const setDirection = React.useCallback(async (next) => {
-        if (saving || !saveFile || canSave === false) return;
+        if (saving || !saveFile || canSave === false) return false;
         const current = draftRef.current;
-        if (explicitDirection(current) === next) return;
+        if (explicitDirection(current) === next) return false;
         const updated = withDirection(current, next);
-        if (updated === current) return;
+        if (updated === current) return false;
         setDraft(updated);
         setSaveError(null);
         setSaveNotice(null);
@@ -1547,12 +1790,20 @@ window.__ModuleLoader__.load({
           setSavedText(updated);
           setSaveNotice(t('saved'));
           setExternalChanged(false);
+          return true;
         } catch (error) {
           setSaveError(String(error && error.message ? error.message : error));
+          return false;
         } finally {
           setSaving(false);
         }
       }, [saving, saveFile, canSave, t]);
+
+      const applyDirectionToSource = React.useCallback(async () => {
+        if (directionMode === 'source') return;
+        const saved = await setDirection(directionMode);
+        if (saved) closeDirectionPicker();
+      }, [directionMode, setDirection, closeDirectionPicker]);
 
       React.useEffect(() => {
         const onKeyDown = (event) => {
@@ -1588,8 +1839,13 @@ window.__ModuleLoader__.load({
         const block = writtenBlockRef.current;
         const written = writtenIdsRef.current;
         if (!block || written.length === 0) return;
-        const phase = composerBridge.readPhase();
-        const draft = composerBridge.readDraft() || '';
+        const hostSnapshot = hostComposerSnapshotOf(composerSessionId);
+        const phase = hostSnapshot && typeof hostSnapshot.phase === 'string'
+          ? hostSnapshot.phase
+          : composerBridge.readPhase(composerSessionId);
+        const draft = hostSnapshot && typeof hostSnapshot.draft === 'string'
+          ? hostSnapshot.draft
+          : (composerBridge.readDraft(composerSessionId) || '');
         const inDraft = draft.indexOf(block) >= 0;
         if (phase !== 'plain') {
           sendPhaseRef.current = true;
@@ -1610,7 +1866,7 @@ window.__ModuleLoader__.load({
           writtenBlockRef.current = '';
           setWrittenIds([]);
         }
-      }), []);
+      }), [composerSessionId]);
 
       const targetFromEvent = (event) => {
         const stage = stageRef.current;
@@ -1968,13 +2224,20 @@ window.__ModuleLoader__.load({
 
       const fillComposer = () => {
         if (annotations.length === 0) return;
-        const actions = composerBridge.actions;
-        if (!actions || typeof actions.setDraft !== 'function') {
+        const entry = pickComposerEntry(composerSessionId);
+        const actions = entry ? entry.actions : null;
+        const hostInput = hostComposerOf(composerSessionId);
+        const hostSnapshot = hostComposerSnapshotOf(composerSessionId);
+        const canHost = Boolean(hostInput && typeof hostInput.setDraft === 'function');
+        const canActions = Boolean(actions && typeof actions.setDraft === 'function');
+        if (!canHost && !canActions) {
           setComposerNotice(t('composerUnavailable'));
           return;
         }
         const block = annotationPrompt();
-        const draft = composerBridge.readDraft() || '';
+        const draft = hostSnapshot && typeof hostSnapshot.draft === 'string'
+          ? hostSnapshot.draft
+          : (entry ? entry.readDraft() || '' : '');
         let base = draft;
         const previous = writtenBlockRef.current;
         if (previous) {
@@ -1983,15 +2246,37 @@ window.__ModuleLoader__.load({
         }
         base = base.replace(/\s+$/, '');
         const next = base.trim() === '' ? block : base + '\n\n' + block;
-        try {
-          actions.setDraft(next);
-        } catch {
+        let filled = false;
+        if (canHost) {
+          try {
+            hostInput.setDraft(next);
+            filled = true;
+          } catch {
+            filled = false;
+          }
+        }
+        if (!filled && canActions) {
+          try {
+            actions.setDraft(next);
+            filled = true;
+          } catch {
+            filled = false;
+          }
+        }
+        if (!filled) {
           setComposerNotice(t('composerUnavailable'));
           return;
         }
         writtenBlockRef.current = block;
         sendPhaseRef.current = false;
         setWrittenIds(annotations.map((item) => item.id));
+        if (canHost && typeof hostInput.focus === 'function') {
+          try {
+            hostInput.focus();
+          } catch {
+            // The mounted input fallback below still tries to focus the composer.
+          }
+        }
         focusComposerInput();
         setComposerNotice(null);
       };
@@ -2140,6 +2425,7 @@ window.__ModuleLoader__.load({
           if (!nat || !cam || !(cam.scale > 0)) return;
           storeViewPrefs(resourceAddress, {
             mode: viewModeRef.current,
+            viewDirection: directionModeRef.current,
             scale: cam.scale,
             worldX: -cam.x / cam.scale,
             worldY: -cam.y / cam.scale,
@@ -2633,6 +2919,51 @@ window.__ModuleLoader__.load({
       }, [natural, viewport.w, viewport.h, view.mode, mode, state.url, hitMarkup, text, applyCamera]);
 
       React.useEffect(() => {
+        if (mode !== 'preview' || !state.url || !natural || !legend || !legendOpen) return;
+        if (!(viewport.w > 0 && viewport.h > 0)) return;
+        const stage = stageRef.current;
+        const panel = legendPanelRef.current;
+        if (!stage || !panel) return;
+        const rootSvg = stage.querySelector('.dsh-d2-hit svg');
+        if (!rootSvg) return;
+        let stageRect;
+        let panelRect;
+        try {
+          stageRect = stage.getBoundingClientRect();
+          panelRect = panel.getBoundingClientRect();
+        } catch {
+          return;
+        }
+        if (!(stageRect.width > 0 && stageRect.height > 0)) return;
+        const scale = stageRect.width / natural.w;
+        if (!(scale > 0)) return;
+        const legendW = panelRect.width;
+        const legendH = panelRect.height;
+        if (!(legendW > 0 && legendH > 0)) return;
+        const boxes = [];
+        rootSvg.querySelectorAll('rect, ellipse, polygon, circle, text').forEach((node) => {
+          if (node.closest && node.closest('defs, mask, marker, clipPath, style, symbol, pattern')) return;
+          let rect;
+          try {
+            rect = node.getBoundingClientRect();
+          } catch {
+            return;
+          }
+          if (!(rect.width > 0 && rect.height > 0)) return;
+          const box = {
+            left: (rect.left - stageRect.left) / scale,
+            top: (rect.top - stageRect.top) / scale,
+            width: rect.width / scale,
+            height: rect.height / scale,
+          };
+          if (box.width >= natural.w * 0.95 && box.height >= natural.h * 0.95) return;
+          boxes.push(box);
+        });
+        if (boxes.length === 0) return;
+        setLegendSide(legendSideFor(boxes, legendW, legendH, viewport.w, viewport.h, natural));
+      }, [mode, state.url, natural, hitMarkup, legend, legendScale, legendOpen, viewport.w, viewport.h]);
+
+      React.useEffect(() => {
         const element = scrollRef.current;
         if (!element) return undefined;
         const onWheel = (event) => {
@@ -2906,23 +3237,84 @@ window.__ModuleLoader__.load({
         }, t('detail')),
       ) : null;
 
-      const direction = explicitDirection(draft) || 'down';
+      const sourceDirection = explicitDirection(draft) || 'down';
+      const directionLabelOf = (value) => (
+        value === 'source'
+          ? t('directionOriginal')
+          : t('direction' + value.charAt(0).toUpperCase() + value.slice(1))
+      );
       const canWrite = !saveHidden && draft.trim() !== '' && Boolean(saveFile);
-      const directionControls = canWrite ? h('label', {
+      const directionOptions = ['source', ...DIRECTIONS];
+      const sameAsSource = directionMode !== 'source' && sourceDirection === directionMode;
+      const applyDirectionDisabled = saving || canSave === false || directionMode === 'source' || sameAsSource;
+      const directionNote = canWrite && sameAsSource ? t('directionAlready') : t('directionPickerHint');
+      const directionControls = draft.trim() !== '' ? h('div', {
         className: 'dsh-d2-direction',
-        title: canSave === false ? t('noSavePath') : t('direction'),
+        ref: directionWrapRef,
       },
-        h('span', { 'aria-hidden': 'true' }, t('direction')),
-        h('select', {
-          className: 'dsh-d2-direction-select',
+        h('button', {
+          type: 'button',
+          className: 'dsh-d2-direction-button' + (directionOpen ? ' is-open' : ''),
+          'aria-haspopup': 'dialog',
+          'aria-expanded': directionOpen ? 'true' : 'false',
+          title: t('directionPickerHint'),
+          onClick: toggleDirectionPicker,
+        },
+          h('span', null, t('direction')),
+          h('span', { className: 'dsh-d2-direction-value' }, directionLabelOf(directionMode))),
+        directionOpen && directionPanelPos ? h('div', {
+          className: 'dsh-d2-direction-panel',
+          role: 'dialog',
           'aria-label': t('direction'),
-          value: direction,
-          disabled: saving || canSave === false,
-          onChange: (event) => { void setDirection(event.target.value); },
-        }, DIRECTIONS.map((value) => h('option', {
-          key: value,
-          value,
-        }, t('direction' + value.charAt(0).toUpperCase() + value.slice(1)))))
+          style: {
+            left: directionPanelPos.left + 'px',
+            top: directionPanelPos.top + 'px',
+            width: directionPanelPos.width + 'px',
+            maxHeight: directionPanelPos.maxHeight + 'px',
+          },
+        },
+          directionThumbs.status === 'ready'
+            ? h('div', { className: 'dsh-d2-dir-grid' },
+                directionOptions.map((value) => {
+                  const thumb = directionThumbs.items.find((item) => item.key === value);
+                  const label = directionLabelOf(value);
+                  return h('button', {
+                    key: value,
+                    type: 'button',
+                    className: 'dsh-d2-dir-card' + (directionMode === value ? ' is-active' : ''),
+                    'aria-pressed': directionMode === value,
+                    title: label,
+                    onClick: () => {
+                      setDirectionMode(value);
+                      schedulePersist();
+                    },
+                  },
+                    h('span', { className: 'dsh-d2-dir-thumb' },
+                      thumb && thumb.url
+                        ? h('img', { src: thumb.url, alt: label, draggable: false })
+                        : h('span', { className: 'dsh-d2-dir-thumb-missing' }, '\u2014')),
+                    h('span', { className: 'dsh-d2-dir-label' }, label));
+                }))
+            : h('div', {
+                className: 'dsh-d2-direction-status' + (directionThumbs.status === 'error' ? ' is-error' : ''),
+                role: directionThumbs.status === 'error' ? 'alert' : 'status',
+              }, directionThumbs.status === 'error' ? t('directionRenderFailed') : t('directionRendering')),
+          h('div', { className: 'dsh-d2-dir-foot' },
+            h('span', { className: 'dsh-d2-dir-note' }, directionNote),
+            h('div', { className: 'dsh-d2-dir-actions' },
+              canWrite ? h('button', {
+                type: 'button',
+                className: 'dsh-d2-btn is-primary',
+                disabled: applyDirectionDisabled,
+                title: sameAsSource ? t('directionAlready') : t('directionApplyHint'),
+                onClick: () => { void applyDirectionToSource(); },
+              }, t('directionApply')) : null,
+              h('button', {
+                type: 'button',
+                className: 'dsh-d2-btn',
+                onClick: closeDirectionPicker,
+              }, t('directionDone'))))
+        ) : null
       ) : null;
 
       const toolbar = h('div', { className: 'dsh-d2-toolbar' },
@@ -3003,6 +3395,7 @@ window.__ModuleLoader__.load({
 
       const legendPanel = legend && mode === 'preview' ? h('div', {
           className: 'dsh-d2-legend' + (legendOpen ? '' : ' is-collapsed'),
+          ref: legendPanelRef,
           style: { background: 'color-mix(in srgb, var(--dsw-alias-bg-layer-1,#fff) ' + Math.round(legendOpacity * 100) + '%, transparent)' },
           onPointerDown: (event) => event.stopPropagation(),
           onDoubleClick: (event) => event.stopPropagation(),
@@ -3173,7 +3566,7 @@ window.__ModuleLoader__.load({
         : null;
 
       const corner = mode === 'preview' && (legendPanel || fillBar)
-        ? h('div', { className: 'dsh-d2-corner' }, legendPanel, fillBar)
+        ? h('div', { className: 'dsh-d2-corner' + (legend && legendSide === 'right' ? ' is-right' : '') }, legendPanel, fillBar)
         : null;
 
       const searchPanel = searchOpen && mode === 'preview' ? h('div', {
@@ -3337,6 +3730,7 @@ window.__ModuleLoader__.load({
           text: source,
           colorScheme: dark ? 'dark' : 'light',
           resourceAddress: address,
+          sessionId: typeof props.sessionId === 'string' ? props.sessionId : chatSessionOf(address),
           origin: 'chat',
           readOnlySource: true,
           hideSave: true,
@@ -3365,6 +3759,7 @@ window.__ModuleLoader__.load({
         text,
         colorScheme,
         resourceAddress,
+        sessionId: typeof props.sessionId === 'string' ? props.sessionId : (parsed && parsed.sessionId),
         scrollportRef,
         t,
         saveFile,
@@ -3391,6 +3786,7 @@ window.__ModuleLoader__.load({
         text: typeof props.content === 'string' ? props.content : '',
         colorScheme: dark ? 'dark' : 'light',
         resourceAddress: path,
+        sessionId: typeof sessionId === 'string' ? sessionId : null,
         t,
         saveFile,
         canSave: Boolean(path && sessionId),
@@ -3401,6 +3797,7 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'documentPreviews', 'locale'],
       apply(ctx) {
         const t = ctx.locale.bind(NS);
+        hostContext = ctx;
 
         ctx.effect(() => ctx.locale.register(NS, MESSAGES), 'dsh-d2: dictionaries');
         ctx.effect(() => ctx.documentPreviews.register({
